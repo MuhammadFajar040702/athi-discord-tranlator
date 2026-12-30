@@ -1,0 +1,6 @@
+{
+  "name": "KotobaBridge",
+  "description": "Studio, simulator, dan generator kode bot Discord penerjemah Bahasa Indonesia ke Bahasa Jepang dan sebaliknya secara real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
