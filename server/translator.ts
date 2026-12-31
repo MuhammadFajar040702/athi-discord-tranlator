@@ -40,6 +40,21 @@ export interface TranslateInput {
 let cachedClient: GoogleGenAI | null = null;
 let cachedAudioClient: GoogleGenAI | null = null;
 
+/** The SDK hides Google's reason for a rejected request in the response body; put it in the message. */
+function withApiReason(err: unknown): unknown {
+  if (!(err instanceof Error)) return err;
+  const { body, statusCode } = err as Error & { body?: string; statusCode?: number };
+  if (!body) return err;
+  try {
+    const parsed = JSON.parse(body);
+    const reason = (Array.isArray(parsed) ? parsed[0] : parsed)?.error?.message;
+    if (reason) err.message = `${statusCode} ${reason}`;
+  } catch {
+    // Not JSON: keep the SDK's message.
+  }
+  return err;
+}
+
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -211,7 +226,7 @@ Kembalikan JSON yang valid sesuai skema yang diberikan.`;
         vocabulary: Array.isArray(parsed.vocabulary) ? parsed.vocabulary.slice(0, 4) : [],
       };
     } catch (err) {
-      lastError = err;
+      lastError = withApiReason(err);
       if (attempt < maxAttempts) {
         await new Promise((r) => setTimeout(r, 400));
       }
@@ -402,7 +417,7 @@ Kembalikan JSON sesuai skema.`;
             : "",
       };
     } catch (err) {
-      lastError = err;
+      lastError = withApiReason(err);
       if (attempt < maxAttempts) {
         await new Promise((r) => setTimeout(r, 400));
       }
@@ -429,6 +444,8 @@ export async function transcribeAudioWav(wavBuffer: Buffer): Promise<string> {
       },
     ],
     store: false,
+  }).catch((err: unknown) => {
+    throw withApiReason(err);
   });
   return (interaction.output_text ?? "").trim();
 }
